@@ -6,6 +6,11 @@ on:
     # GitHub may still run it late, or skip a run, when it is under heavy load.
     - cron: "7-59/10 * * * *"
   workflow_dispatch: # adds a "Run workflow" button on the Actions tab
+    inputs:
+      post_latest:
+        description: "Post the newest patch note now, even if it was posted before"
+        type: boolean
+        default: false
 
 permissions:
   contents: write # lets the job save the seen list back to this repository
@@ -34,7 +39,13 @@ jobs:
           CONTACT: ${{ vars.CONTACT }}
           STATE_FILE: state/state.json
           ALERT_AFTER_FAILURES: "3" # 3 checks x 10 minutes = about 30 minutes
-        run: python3 bot.py --once
+          POST_LATEST: ${{ inputs.post_latest }}
+        run: |
+          if [ "$POST_LATEST" = "true" ]; then
+            python3 bot.py --post-latest
+          else
+            python3 bot.py --once
+          fi
 
       - name: Save the seen list
         if: always()
