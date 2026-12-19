@@ -1,0 +1,52 @@
+name: PoE2 patch notes
+
+on:
+  schedule:
+    # Every 10 minutes, starting at minute 7 to stay off the busy top of the hour.
+    # GitHub may still run it late, or skip a run, when it is under heavy load.
+    - cron: "7-59/10 * * * *"
+  workflow_dispatch: # adds a "Run workflow" button on the Actions tab
+
+permissions:
+  contents: write # lets the job save the seen list back to this repository
+
+concurrency:
+  group: poe2-patch-bot
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check for new patch notes
+        env:
+          FLUXER_WEBHOOK_URL: ${{ secrets.FLUXER_WEBHOOK_URL }}
+          ALERT_WEBHOOK_URL: ${{ secrets.ALERT_WEBHOOK_URL }}
+          PING_ROLE_ID: ${{ vars.PING_ROLE_ID }}
+          PING_TYPES: ${{ vars.PING_TYPES || 'content_update' }}
+          HOTFIX_MODE: ${{ vars.HOTFIX_MODE || 'compact' }}
+          EXCERPT_LINES: ${{ vars.EXCERPT_LINES || '5' }}
+          BOT_NAME: ${{ vars.BOT_NAME || 'PoE2 Patch Notes' }}
+          AVATAR_URL: ${{ vars.AVATAR_URL }}
+          CONTACT: ${{ vars.CONTACT }}
+          STATE_FILE: state/state.json
+          ALERT_AFTER_FAILURES: "3" # 3 checks x 10 minutes = about 30 minutes
+        run: python3 bot.py --once
+
+      - name: Save the seen list
+        if: always()
+        run: |
+          mkdir -p state
+          git add state/state.json 2>/dev/null || true
+          if git diff --cached --quiet; then
+            echo "Nothing new to save."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Update seen patch notes"
+          git pull --rebase
+          git push
