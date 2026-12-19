@@ -24,18 +24,22 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Check for new patch notes
         env:
           FLUXER_WEBHOOK_URL: ${{ secrets.FLUXER_WEBHOOK_URL }}
           ALERT_WEBHOOK_URL: ${{ secrets.ALERT_WEBHOOK_URL }}
-          PING_ROLE_ID: ${{ vars.PING_ROLE_ID }}
-          PING_TYPES: ${{ vars.PING_TYPES || 'content_update' }}
-          HOTFIX_MODE: ${{ vars.HOTFIX_MODE || 'compact' }}
-          EXCERPT_LINES: ${{ vars.EXCERPT_LINES || '5' }}
-          BOT_NAME: ${{ vars.BOT_NAME || 'PoE2 Patch Notes' }}
+          # Optional repository variables. Leave one unset to use the default in bot.py.
+          BOT_NAME: ${{ vars.BOT_NAME }}           # default: Still sane, Exile?
           AVATAR_URL: ${{ vars.AVATAR_URL }}
+          EMBED_COLOR: ${{ vars.EMBED_COLOR }}     # default: AF6025
+          IMAGE_URL: ${{ vars.IMAGE_URL }}
+          SECTION_EMOJIS: ${{ vars.SECTION_EMOJIS }}
+          HOTFIX_MODE: ${{ vars.HOTFIX_MODE }}     # default: full
+          EXCERPT_LINES: ${{ vars.EXCERPT_LINES }} # default: 8 lines per section
+          PING_ROLE_ID: ${{ vars.PING_ROLE_ID }}
+          PING_TYPES: ${{ vars.PING_TYPES }}
           CONTACT: ${{ vars.CONTACT }}
           STATE_FILE: state/state.json
           ALERT_AFTER_FAILURES: "3" # 3 checks x 10 minutes = about 30 minutes
