@@ -10,7 +10,7 @@ Usage:
                                 when this run raised a new alert
   python bot.py --preview [N]   print the newest N posts as they would look; posts nothing
   python bot.py --test-post     send one test message to the webhook
-  python bot.py --post-latest   post the newest patch note now (does not change the seen list)
+  python bot.py --post-latest   post the newest patch note now, even if it was posted before
 
 Settings come from environment variables; see .env.example.
 """
@@ -440,10 +440,18 @@ def post_latest():
     if not posts:
         print("No posts found.")
         return
-    payload = build_payload(posts[0])
+    latest = posts[0]
+    payload = build_payload(latest)
     payload.pop("nonce", None)
     send_webhook(WEBHOOK_URL, payload)
-    print(f"Posted {posts[0]['title']}. The seen list was not changed.")
+    print(f"Posted {latest['title']}.")
+    # If the bot has already run, remember this post so the next check doesn't post it again.
+    if STATE_FILE.exists():
+        state = load_state()
+        if state.get("seen") is not None and latest["id"] not in state["seen"]:
+            state["seen"].append(latest["id"])
+            save_state(state)
+            print("Marked it as posted, so the next check won't repost it.")
 
 
 def main(argv):
